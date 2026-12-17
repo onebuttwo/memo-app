@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>짝 맞추기</title>
+<style>
+  :root { --ink:#111; --muted:#777; --bg:#fff; --line:#ddd; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif; color:var(--ink); background:var(--bg); min-height:100vh; }
+  .wrap { max-width:640px; margin:0 auto; padding:56px 20px 60px; }
+  h1 { text-align:center; font-size:1.6rem; font-weight:600; letter-spacing:.04em; margin-bottom:32px; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; align-items:center; margin-bottom:20px; }
+  select, button { font:inherit; padding:9px 14px; border:1px solid var(--ink); border-radius:0; background:#fff; color:var(--ink); }
+  button { background:var(--ink); color:#fff; cursor:pointer; }
+  button:hover { background:#444; }
+  .stats { display:flex; justify-content:center; gap:32px; margin-bottom:28px; color:var(--muted); font-size:.9rem; }
+  .stats b { color:var(--ink); font-size:1.2rem; font-weight:600; margin-left:6px; }
+  .board { display:grid; gap:10px; margin:0 auto; }
+  .card { aspect-ratio:1; perspective:600px; cursor:pointer; }
+  .inner { position:relative; width:100%; height:100%; transition:transform .4s; transform-style:preserve-3d; }
+  .card.open .inner, .card.matched .inner { transform:rotateY(180deg); }
+  .face { position:absolute; inset:0; display:grid; place-items:center; backface-visibility:hidden;
+    font-size:clamp(1.6rem,7vw,2.8rem); border:1px solid var(--ink); }
+  .front { background:#111; color:#fff; font-size:1.2rem; }
+  .back { background:var(--c,#fff); transform:rotateY(180deg); }
+  .card.matched .back { border-color:transparent; }
+  .msg { text-align:center; margin-top:28px; font-size:1.1rem; font-weight:600; min-height:1.8em; }
+  @media (max-width:480px) { .board { gap:6px; } .stats { gap:20px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>짝 맞추기</h1>
+  <div class="bar">
+    <select id="level" aria-label="난이도">
+      <option value="3x4">쉬움 3×4</option>
+      <option value="4x4" selected>보통 4×4</option>
+      <option value="4x5">어려움 4×5</option>
+    </select>
+    <select id="theme" aria-label="테마">
+      <option value="fruit">🍎 과일</option>
+      <option value="animal">🐶 동물</option>
+      <option value="food">🍕 음식</option>
+    </select>
+    <button id="restart">다시 시작</button>
+  </div>
+  <div class="stats"><span>시간<b id="time">0</b>초</span><span>시도<b id="tries">0</b>회</span></div>
+  <div class="board" id="board"></div>
+  <div class="msg" id="msg"></div>
+</div>
+
+<script>
+const THEMES = {
+  fruit:  ["🍎","🍌","🍇","🍓","🍉","🍑","🍒","🍍","🥝","🍋","🥭","🍐"],
+  animal: ["🐶","🐱","🐰","🦊","🐼","🐸","🐵","🦁","🐯","🐨","🐮","🐷"],
+  food:   ["🍕","🍔","🍟","🌭","🍣","🍩","🍪","🍜","🌮","🍦","🥐","🍙"]
+};
+const COLORS = {
+  "🍎":"#e61919","🍑":"#e69019","🍌":"#f5e7a3","🍍":"#d4e619","🍉":"#19e619","🥝":"#40bf6a","🍋":"#19e5e6","🥭":"#407fbf","🍐":"#1919e6","🍇":"#a875f0","🍒":"#e619a1","🍓":"#f5a3be",
+  "🦊":"#e61919","🐯":"#e69019","🐱":"#f5e7a3","🦁":"#d4e619","🐸":"#19e619","🐶":"#40bf6a","🐮":"#19e5e6","🐨":"#407fbf","🐼":"#1919e6","🐰":"#a875f0","🐷":"#e619a1","🐵":"#f5a3be",
+  "🍕":"#e61919","🍔":"#e69019","🍟":"#f5e7a3","🍜":"#d4e619","🌮":"#19e619","🍙":"#40bf6a","🍦":"#19e5e6","🥐":"#407fbf","🍪":"#1919e6","🍩":"#a875f0","🌭":"#e619a1","🍣":"#f5a3be"
+};
+const $ = id => document.getElementById(id);
+const board = $("board");
+let first = null, lock = false, tries = 0, matched = 0, pairs = 0, seconds = 0, timer = null;
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function stopTimer() { clearInterval(timer); timer = null; }
+
+function newGame() {
+  stopTimer();
+  const [rows, cols] = $("level").value.split("x").map(Number);
+  pairs = rows * cols / 2;
+  const emojis = shuffle([...THEMES[$("theme").value]]).slice(0, pairs);
+  const deck = shuffle([...emojis, ...emojis]);
+  first = null; lock = false; tries = 0; matched = 0; seconds = 0;
+  $("time").textContent = 0; $("tries").textContent = 0; $("msg").textContent = "";
+  board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  board.style.maxWidth = cols * 110 + "px";
+  board.innerHTML = "";
+  deck.forEach(e => {
+    const c = document.createElement("div");
+    c.className = "card"; c.dataset.e = e; c.style.setProperty("--c", COLORS[e] || "#fff");
+    c.innerHTML = `<div class="inner"><div class="face front">?</div><div class="face back">${e}</div></div>`;
+    c.addEventListener("click", () => flip(c));
+    board.appendChild(c);
+  });
+}
+
+function flip(c) {
+  if (lock || c === first || c.classList.contains("matched")) return;
+  if (!timer) timer = setInterval(() => { $("time").textContent = ++seconds; }, 1000);
+  c.classList.add("open");
+  if (!first) { first = c; return; }
+  tries++; $("tries").textContent = tries;
+  const a = first; first = null;
+  if (a.dataset.e === c.dataset.e) {
+    a.classList.replace("open", "matched"); c.classList.replace("open", "matched");
+    if (++matched === pairs) {
+      stopTimer();
+      $("msg").textContent = `🎉 완료! ${seconds}초 · ${tries}번 시도`;
+    }
+  } else {
+    lock = true;
+    setTimeout(() => { a.classList.remove("open"); c.classList.remove("open"); lock = false; }, 800);
+  }
+}
+
+$("level").addEventListener("change", newGame);
+$("theme").addEventListener("change", newGame);
+$("restart").addEventListener("click", newGame);
+newGame();
+</script>
+</body>
+</html>

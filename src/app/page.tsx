@@ -1,0 +1,76 @@
+"use client";
+
+import { useState } from "react";
+import { ButtonPrimary } from "@/components/Button";
+import { CardHeader } from "@/components/CardHeader";
+import { Chip } from "@/components/Chip";
+import { Icon } from "@/components/Icon";
+import { MemoItem } from "@/components/MemoItem";
+import { TodayLine } from "@/components/TodayLine";
+import { dateLabel, type Memo } from "@/data/memos";
+import { useMemos } from "@/lib/memo-store";
+
+const FILTERS = ["전체", "업무", "개인", "아이디어"];
+
+export default function Home() {
+  const [filter, setFilter] = useState("전체");
+  const { memos: all, loading, error } = useMemos();
+  const show = (m: Memo) => filter === "전체" || m.category === filter;
+  const pinned = all.filter((m) => m.pinned && show(m));
+  const recent = all.filter((m) => !m.pinned && show(m));
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-space-16 px-space-16 pb-space-34 pt-space-64">
+      <main className="flex flex-1 flex-col gap-space-16">
+        <header className="flex flex-col gap-space-8 px-space-8">
+          <TodayLine />
+          <h1 className="text-heading-xl text-text-primary">
+            오늘까지 메모를
+            <br />
+            <span className="text-primary">{loading || error ? "" : `${all.length}개`}</span> 남겼어요
+          </h1>
+        </header>
+
+        <nav aria-label="분류" className="flex gap-space-8 overflow-x-auto px-space-4">
+          {FILTERS.map((f) => (
+            <Chip key={f} label={f} selected={f === filter} onClick={() => setFilter(f)} />
+          ))}
+        </nav>
+
+        {error && (
+          <p role="alert" className="px-space-8 text-body-md text-text-secondary">
+            메모를 불러오지 못했어요. {error}
+          </p>
+        )}
+
+        {!loading && !error && all.length === 0 && (
+          <p className="px-space-8 text-body-md text-text-secondary">아직 메모가 없어요.</p>
+        )}
+
+        {pinned.length > 0 && (
+          <section className="flex flex-col overflow-hidden rounded-xl bg-surface-card py-space-8">
+            <CardHeader title="고정한 메모" pin />
+            {pinned.map((m) => (
+              <MemoItem key={m.id} {...m} date={dateLabel(m)} />
+            ))}
+          </section>
+        )}
+
+        {recent.length > 0 && (
+          <section className="flex flex-col overflow-hidden rounded-xl bg-surface-card py-space-8">
+            <CardHeader title="최근 메모" action />
+            {recent.map((m) => (
+              <MemoItem key={m.id} {...m} date={dateLabel(m)} />
+            ))}
+          </section>
+        )}
+      </main>
+
+      <div className="sticky bottom-space-34">
+        <ButtonPrimary href="/write" icon={<Icon name="plus" size={20} />}>
+          새 메모 쓰기
+        </ButtonPrimary>
+      </div>
+    </div>
+  );
+}
