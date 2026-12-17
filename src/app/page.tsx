@@ -6,6 +6,7 @@ import { CardHeader } from "@/components/CardHeader";
 import { Chip } from "@/components/Chip";
 import { Icon } from "@/components/Icon";
 import { MemoItem } from "@/components/MemoItem";
+import { ProgressiveBlur } from "@/components/ProgressiveBlur";
 import { TodayLine } from "@/components/TodayLine";
 import { dateLabel, type Memo } from "@/data/memos";
 import { useMemos } from "@/lib/memo-store";
@@ -67,9 +68,13 @@ export default function Home() {
       </main>
 
       <div className="sticky bottom-space-34">
-        <ButtonPrimary href="/write" icon={<Icon name="plus" size={20} />}>
-          새 메모 쓰기
-        </ButtonPrimary>
+        {/* 블러는 버튼 높이의 위에서 1/5 지점에서 시작해 앱 맨 아래(버튼 아래 여백 끝)까지, 아래로 갈수록 강해진다 */}
+        <ProgressiveBlur className="inset-x-0 -bottom-space-34 top-1/5 -mx-space-16" />
+        <div className="relative">
+          <ButtonPrimary href="/write" icon={<Icon name="plus" size={20} />}>
+            새 메모 쓰기
+          </ButtonPrimary>
+        </div>
       </div>
     </div>
   );
