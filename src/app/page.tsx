@@ -32,7 +32,11 @@ export default function Home() {
           </h1>
         </header>
 
-        <nav aria-label="분류" className="flex gap-space-8 overflow-x-auto px-space-4">
+        {/* 스크롤해도 맨 위에 붙어 있다. 위아래 여백은 음수 여백으로 상쇄해 원래 배치는 그대로다 */}
+        <nav
+          aria-label="분류"
+          className="sticky top-0 z-10 -my-space-12 flex gap-space-8 overflow-x-auto bg-surface-page px-space-4 py-space-12"
+        >
           {FILTERS.map((f) => (
             <Chip key={f} label={f} selected={f === filter} onClick={() => setFilter(f)} />
           ))}
