@@ -32,15 +32,19 @@ export default function Home() {
           </h1>
         </header>
 
-        {/* 스크롤해도 맨 위에 붙어 있다. 위아래 여백은 음수 여백으로 상쇄해 원래 배치는 그대로다 */}
-        <nav
-          aria-label="분류"
-          className="sticky top-0 z-10 -my-space-12 flex gap-space-8 overflow-x-auto bg-surface-page px-space-4 py-space-12"
-        >
-          {FILTERS.map((f) => (
-            <Chip key={f} label={f} selected={f === filter} onClick={() => setFilter(f)} />
-          ))}
-        </nav>
+        {/* 스크롤해도 맨 위에 붙어 있다. 위아래 여백은 음수 여백으로 상쇄해 원래 배치는 그대로다.
+            뒤로 지나가는 목록은 아래 버튼 쪽과 같은 블러(맨 위가 가장 강함)로 흐려진다 */}
+        <div className="sticky top-0 z-10 -my-space-12 py-space-12">
+          <ProgressiveBlur reverse className="inset-y-0 -mx-space-16 inset-x-0" />
+          <nav
+            aria-label="분류"
+            className="relative flex gap-space-8 overflow-x-auto px-space-4"
+          >
+            {FILTERS.map((f) => (
+              <Chip key={f} label={f} selected={f === filter} onClick={() => setFilter(f)} />
+            ))}
+          </nav>
+        </div>
 
         {error && (
           <p role="alert" className="px-space-8 text-body-md text-text-secondary">
